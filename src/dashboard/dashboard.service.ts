@@ -98,6 +98,8 @@ export class DashboardService {
     'registradoPor',
     'nombre role'
   )
+  .populate('investigadorAsignado', 'nombre role')
+  .populate('investigadorOriginal.usuarioId', 'nombre role')
   .lean()
   .exec(),
 
@@ -107,6 +109,8 @@ this.casosMaltratoModel
     'registradoPor',
     'nombre role'
   )
+  .populate('investigadorAsignado', 'nombre role')
+  .populate('investigadorOriginal.usuarioId', 'nombre role')
   .lean()
   .exec(),
 
@@ -116,6 +120,8 @@ this.casosConflictoModel
     'registradoPor',
     'nombre role'
   )
+  .populate('investigadorAsignado', 'nombre role')
+  .populate('investigadorOriginal.usuarioId', 'nombre role')
   .lean()
   .exec(),
 
