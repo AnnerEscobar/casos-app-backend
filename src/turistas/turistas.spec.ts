@@ -109,6 +109,24 @@ describe('Registro personal de turistas', () => {
     await expect(service.obtener(null, '507f1f77bcf86cd799439011')).rejects.toThrow();
   });
 
+  it('incluye departamento y nacionalidades en el listado del dashboard, limitado al propietario', async () => {
+    const fila = { numeroDeic: 'T-2026-1', hecho: { delitos: ['Robo'], departamento: 'Sololá' }, victimas: [{ nacionalidad: 'Portuguesa' }] };
+    const query: any = {};
+    query.select = jest.fn().mockReturnValue(query);
+    query.sort = jest.fn().mockReturnValue(query);
+    query.lean = jest.fn().mockReturnValue(query);
+    query.exec = jest.fn().mockResolvedValue([fila]);
+    model.find.mockReturnValue(query);
+
+    const resultado = await service.listar('usuario-1', {});
+
+    expect(model.find).toHaveBeenCalledWith({ propietario: 'usuario-1' });
+    const campos = query.select.mock.calls[0][0].split(' ');
+    expect(campos).toEqual(expect.arrayContaining(['hecho.departamento', 'victimas.nacionalidad', 'hecho.delitos', 'informes.fechaRecibido']));
+    for (const privado of ['victimas.numeroDocumento', 'victimas.telefono', 'propietario']) expect(campos).not.toContain(privado);
+    expect(resultado[0]).toMatchObject({ tipo: 'Turistas', hecho: { departamento: 'Sololá' }, victimas: [{ nacionalidad: 'Portuguesa' }] });
+  });
+
   it('agrega atómicamente otro oficio sin cambiar DEIC, MP ni informes anteriores', async () => {
     const id = '507f1f77bcf86cd799439011';
     model.findOne.mockReturnValue({ lean: () => ({ exec: async () => ({ _id: id, numeroDeic: 'T-2025-1', numeroMp: 'MP-2025-1', informes: [informe()] }) }) });

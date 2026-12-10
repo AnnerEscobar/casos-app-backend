@@ -85,7 +85,7 @@ export class TuristasService {
     const query: any = { propietario: this.propietario(usuario) };
     if (filtro.numeroDeic) query.numeroDeic = this.numero(filtro.numeroDeic);
     if (filtro.numeroMp) query.numeroMp = this.numero(filtro.numeroMp);
-    const casos = await this.casos.find(query).select('numeroDeic numeroMp estadoInvestigacion hecho.delitos hecho.fecha informes.numeroOficio informes.tipo informes.fechaRecibido createdAt').sort({ createdAt: -1 }).lean().exec();
+    const casos = await this.casos.find(query).select('numeroDeic numeroMp estadoInvestigacion hecho.delitos hecho.fecha hecho.departamento victimas.nacionalidad informes.numeroOficio informes.tipo informes.fechaRecibido createdAt').sort({ createdAt: -1 }).lean().exec();
     return casos.map(caso => ({ ...caso, tipo: 'Turistas' }));
   }
 
