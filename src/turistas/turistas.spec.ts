@@ -43,6 +43,7 @@ describe('Registro personal de turistas', () => {
     expect(caso.sindicados).toEqual([]);
     expect(caso.informes[0]).toMatchObject({ tipo: 'Inicial', numeroOficio: 'OF-001', requerimiento: { numero: 'REQ-1' } });
     expect(model.exists).toHaveBeenCalledWith({ propietario: 'usuario-1', numeroDeic: 'T-2025-1' });
+    expect(drive.uploadFile.mock.calls[0][0].originalname).toBe('T-2025-1_OFICIO-OF-001.pdf');
   });
 
   it('rechaza un registro sin recibido, sin archivo válido o con fecha recibida anterior al oficio', async () => {
@@ -88,8 +89,21 @@ describe('Registro personal de turistas', () => {
     expect(filter).toMatchObject({ propietario: 'usuario-1', 'informes.numeroOficio': { $ne: 'OF-002' } });
     expect(update.$push.informes).toMatchObject({ tipo: 'Seguimiento', numeroOficio: 'OF-002', requerimiento: { numero: 'REQ-2' } });
     expect(update.$set).toEqual({ estadoInvestigacion: 'Informado' });
+    expect(drive.uploadFile.mock.calls[0][0].originalname).toBe('T-2025-1_OFICIO-OF-002.pdf');
     drive.uploadFile.mockClear();
     await expect(service.agregarInforme('usuario-1', id, informe(), file())).rejects.toThrow('ya está registrado');
     expect(drive.uploadFile).not.toHaveBeenCalled();
+  });
+
+  it('normaliza separadores del nombre sin modificar los números del expediente ni el archivo original', async () => {
+    const dto = datos(); dto.numeroDeic = ' deic/2025/01 '; dto.informeInicial.numeroOficio = ' 015/2025 : fiscalía ';
+    const archivo = file(); archivo.originalname = 'escaneo.PDF';
+    const caso = await service.crear('usuario-1', dto, archivo);
+    const enviado = drive.uploadFile.mock.calls[0][0];
+    expect(enviado.originalname).toBe('DEIC-2025-01_OFICIO-015-2025-FISCALÍA.pdf');
+    expect(enviado.buffer).toBe(archivo.buffer);
+    expect(archivo.originalname).toBe('escaneo.PDF');
+    expect(caso.numeroDeic).toBe('DEIC/2025/01');
+    expect(caso.informes[0].numeroOficio).toBe('015/2025 : FISCALÍA');
   });
 });

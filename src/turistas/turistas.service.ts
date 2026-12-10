@@ -43,8 +43,12 @@ export class TuristasService {
     if ((!pdf && !png && !jpg) || b.length > 15 * 1024 * 1024) throw new BadRequestException('El archivo debe ser PDF, JPG o PNG y pesar como máximo 15 MB.');
   }
 
-  private async informe(dto: InformeTuristaDto, tipo: string, file: Express.Multer.File) {
-    const archivoUrl = await this.drive.uploadFile(file);
+  private async informe(dto: InformeTuristaDto, tipo: string, file: Express.Multer.File, numeroDeic: string) {
+    const parteNombre = (valor: string) => this.numero(valor)
+      .replace(/[<>:"/\\|?*\u0000-\u001f\u007f]/g, '-')
+      .replace(/\s+/g, '-').replace(/-+/g, '-').replace(/^[.\s-]+|[.\s-]+$/g, '') || 'SIN-NUMERO';
+    const originalname = `${parteNombre(numeroDeic)}_OFICIO-${parteNombre(dto.numeroOficio)}${extname(file.originalname).toLowerCase()}`;
+    const archivoUrl = await this.drive.uploadFile({ ...file, originalname });
     return { ...dto, numeroOficio: this.numero(dto.numeroOficio), tipo, archivoUrl, registradoEn: new Date() };
   }
 
@@ -66,7 +70,7 @@ export class TuristasService {
     });
     const numeroDeic = this.numero(dto.numeroDeic);
     if (await this.casos.exists({ propietario, numeroDeic })) throw new ConflictException('Ya registraste un caso con ese número DEIC.');
-    const inicial = await this.informe(dto.informeInicial, 'Inicial', file);
+    const inicial = await this.informe(dto.informeInicial, 'Inicial', file, numeroDeic);
     try {
       return await this.casos.create({ propietario, numeroDeic, numeroMp: this.numero(dto.numeroMp),
         victimas, hecho: dto.hecho, sindicados: dto.sindicados,
@@ -121,7 +125,7 @@ export class TuristasService {
     this.validarInforme(dto);
     const numeroOficio = this.numero(dto.numeroOficio);
     if ((caso as any).informes.some(informe => informe.numeroOficio === numeroOficio)) throw new ConflictException('Ese número de oficio ya está registrado en este expediente.');
-    const informe = await this.informe(dto, 'Seguimiento', file);
+    const informe = await this.informe(dto, 'Seguimiento', file, (caso as any).numeroDeic);
     const actualizado = await this.casos.findOneAndUpdate({ _id: id, propietario: this.propietario(usuario), 'informes.numeroOficio': { $ne: numeroOficio } },
       { $push: { informes: informe }, $set: { estadoInvestigacion: dto.estadoInvestigacion }, $inc: { __v: 1 } }, { new: true, runValidators: true }).exec();
     if (!actualizado) throw new ConflictException('El oficio ya fue registrado. Actualiza el expediente antes de continuar.');
