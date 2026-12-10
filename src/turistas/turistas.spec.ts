@@ -36,6 +36,36 @@ describe('Registro personal de turistas', () => {
     await expect(pipe.transform({ datos: JSON.stringify({ ...informe(), numeroDeic: 'CAMBIO' }) }, { type: 'body', metatype: SeguimientoTuristaBody })).rejects.toThrow();
   });
 
+  it('acepta decimales de formularios abiertos y conserva los valores numéricos', async () => {
+    const value: any = datos();
+    Object.assign(value.hecho, { latitud: '14.733010', longitud: '-91.224522', bienes: [
+      { descripcion: 'Efectivo', cantidad: '1', valorEstimado: '150.25', moneda: 'EUR', recuperacion: 'No recuperado' }
+    ] });
+    value.sindicados = [{ identificacion: 'Desconocido', descripcionFisica: 'Descripción', edadEstimada: '0' }];
+    const pipe = new ValidationPipe({ transform: true, whitelist: true, forbidNonWhitelisted: true });
+    const result = await pipe.transform({ datos: JSON.stringify(value) }, { type: 'body', metatype: RegistroTuristaBody });
+    expect(result.datos.hecho.latitud).toBe(14.733010);
+    expect(result.datos.hecho.longitud).toBe(-91.224522);
+    expect(result.datos.hecho.bienes[0]).toMatchObject({ cantidad: 1, valorEstimado: 150.25 });
+    expect(result.datos.sindicados[0].edadEstimada).toBe(0);
+    value.hecho.latitud = ''; value.hecho.longitud = ''; value.hecho.bienes[0].valorEstimado = '';
+    const empty = await pipe.transform({ datos: JSON.stringify(value) }, { type: 'body', metatype: RegistroTuristaBody });
+    expect(empty.datos.hecho.latitud).toBeUndefined();
+    expect(empty.datos.hecho.bienes[0].valorEstimado).toBeUndefined();
+  });
+
+  it('rechaza números inválidos y mantiene los límites del registro', async () => {
+    const pipe = new ValidationPipe({ transform: true, whitelist: true, forbidNonWhitelisted: true });
+    for (const invalid of ['texto', '14,73', 'Infinity', '0x10', true, [], {}, '91']) {
+      const value: any = datos(); value.hecho.latitud = invalid;
+      await expect(pipe.transform({ datos: JSON.stringify(value) }, { type: 'body', metatype: RegistroTuristaBody })).rejects.toThrow();
+    }
+    for (const invalid of ['-1', '0', '1.5', '']) {
+      const value: any = datos(); value.hecho.bienes = [{ descripcion: 'Efectivo', cantidad: invalid, recuperacion: 'No recuperado' }];
+      await expect(pipe.transform({ datos: JSON.stringify(value) }, { type: 'body', metatype: RegistroTuristaBody })).rejects.toThrow();
+    }
+  });
+
   it('guarda el primer oficio, el requerimiento y la edad; no exige un sindicado ficticio', async () => {
     const caso = await service.crear('usuario-1', datos(), file());
     expect(caso.propietario).toBe('usuario-1');

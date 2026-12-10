@@ -4,6 +4,13 @@ import { ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsDefined, IsEmail, IsI
 
 const trim = ({ value }) => typeof value === 'string' ? value.trim() : value;
 const optional = ({ value }) => typeof value === 'string' ? value.trim() || undefined : value;
+// Compatibilidad con formularios ya abiertos: convierte únicamente cadenas decimales.
+const numeric = ({ value }) => {
+  if (typeof value !== 'string') return value;
+  const text = value.trim();
+  if (!text) return undefined;
+  return /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(text) ? Number(text) : value;
+};
 
 export class RequerimientoTuristaDto {
   @Transform(trim) @IsString() @IsNotEmpty() @MaxLength(150) numero: string;
@@ -52,7 +59,7 @@ export class SindicadoTuristaDto {
   @Transform(optional) @IsOptional() @IsString() @MaxLength(250) alias?: string;
   @Transform(optional) @IsOptional() @IsString() @MaxLength(50) sexo?: string;
   @Transform(optional) @IsOptional() @IsISO8601({ strict: true }) @Matches(/^\d{4}-\d{2}-\d{2}$/) fechaNacimiento?: string;
-  @IsOptional() @IsInt() @Min(0) @Max(130) edadEstimada?: number;
+  @Transform(numeric) @IsOptional() @IsInt() @Min(0) @Max(130) edadEstimada?: number;
   @Transform(optional) @IsOptional() @IsString() @MaxLength(100) nacionalidad?: string;
   @Transform(optional) @IsOptional() @IsString() @MaxLength(100) tipoDocumento?: string;
   @Transform(optional) @IsOptional() @IsString() @MaxLength(150) numeroDocumento?: string;
@@ -68,8 +75,8 @@ export class SindicadoTuristaDto {
 
 export class BienTuristaDto {
   @Transform(trim) @IsString() @IsNotEmpty() @MaxLength(1000) descripcion: string;
-  @IsInt() @Min(1) @Max(1000000) cantidad: number;
-  @IsOptional() @IsNumber({ maxDecimalPlaces: 2 }) @Min(0) valorEstimado?: number;
+  @Transform(numeric) @IsInt() @Min(1) @Max(1000000) cantidad: number;
+  @Transform(numeric) @IsOptional() @IsNumber({ maxDecimalPlaces: 2 }) @Min(0) valorEstimado?: number;
   @Transform(optional) @IsOptional() @IsString() @MaxLength(20) moneda?: string;
   @IsIn(['No recuperado', 'Recuperación parcial', 'Recuperado']) recuperacion: string;
 }
@@ -85,8 +92,8 @@ export class HechoTuristaDto {
   @Transform(optional) @IsOptional() @IsString() @MaxLength(50) zona?: string;
   @Transform(trim) @IsString() @IsNotEmpty() @MaxLength(1500) direccion: string;
   @Transform(optional) @IsOptional() @IsString() @MaxLength(1500) referencia?: string;
-  @IsOptional() @IsNumber() @Min(-90) @Max(90) latitud?: number;
-  @IsOptional() @IsNumber() @Min(-180) @Max(180) longitud?: number;
+  @Transform(numeric) @IsOptional() @IsNumber() @Min(-90) @Max(90) latitud?: number;
+  @Transform(numeric) @IsOptional() @IsNumber() @Min(-180) @Max(180) longitud?: number;
   @Transform(trim) @IsString() @IsNotEmpty() @MaxLength(20000) resena: string;
   @Transform(optional) @IsOptional() @IsString() @MaxLength(10000) modusOperandi?: string;
   @IsArray() @ArrayMaxSize(100) @ValidateNested({ each: true }) @Type(() => BienTuristaDto) bienes: BienTuristaDto[];
