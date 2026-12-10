@@ -7,6 +7,6 @@ import { TURISTA_MODEL, TuristaSchema } from './turistas.schema';
 
 @Module({
   imports: [GoogleApiModule, MongooseModule.forFeature([{ name: TURISTA_MODEL, schema: TuristaSchema }])],
-  controllers: [TuristasController], providers: [TuristasService]
+  controllers: [TuristasController], providers: [TuristasService], exports: [TuristasService]
 })
 export class TuristasModule {}

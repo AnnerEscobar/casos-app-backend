@@ -1,11 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import { CreateBusquedaDto } from './dto/create-busqueda.dto';
 import { UpdateBusquedaDto } from './dto/update-busqueda.dto';
-import { CasosAlerta } from 'src/casos-alerta/entities/casos-alerta.entity';
+import { CasosAlerta } from '../casos-alerta/entities/casos-alerta.entity';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
-import { CasosMaltrato, CasosMaltratoDocument } from 'src/casos-maltrato/entities/casos-maltrato.entity';
-import { CasosConflicto, CasosConflictoDocument } from 'src/casos-conflicto/entities/casos-conflicto.entity';
+import { CasosMaltrato, CasosMaltratoDocument } from '../casos-maltrato/entities/casos-maltrato.entity';
+import { CasosConflicto, CasosConflictoDocument } from '../casos-conflicto/entities/casos-conflicto.entity';
 import { PipelineStage } from 'mongoose';
 
 
@@ -85,6 +85,7 @@ export class BusquedasService {
   }
 
   async buscarPorNombre(nombre: string): Promise<any[]> {
+    nombre = nombre.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     try {
       // Buscar en casos de alerta
       const alertas = await this.casosAlertaModel.find({
@@ -125,7 +126,7 @@ export class BusquedasService {
 
   async buscarPorCUI(cui: string): Promise<any[]> {
     try {
-      const term = cui.trim();
+      const term = cui.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       const [maltratos, conflictos] = await Promise.all([
         this.casosMaltratoModel.find({
           $or: [

@@ -5,11 +5,13 @@ import { MongooseModule } from '@nestjs/mongoose';
 import { CasosMaltrato, CasosMaltratoSchema } from 'src/casos-maltrato/entities/casos-maltrato.entity';
 import { CasosConflicto, CasosConflictoSchema } from 'src/casos-conflicto/entities/casos-conflicto.entity';
 import { CasosAlerta, CasosAlertaSchema } from 'src/casos-alerta/entities/casos-alerta.entity';
+import { TuristasModule } from '../turistas/turistas.module';
 
 @Module({
   controllers: [BusquedasController],
   providers: [BusquedasService],
   imports: [
+    TuristasModule,
     MongooseModule.forFeature([
       { name: CasosAlerta.name, schema: CasosAlertaSchema },
       { name: CasosMaltrato.name, schema: CasosMaltratoSchema },

@@ -85,6 +85,28 @@ export class TuristasService {
     return casos.map(caso => ({ ...caso, tipo: 'Turistas' }));
   }
 
+  async buscar(usuario: unknown, criterio: string, termino: string) {
+    const query: any = { propietario: this.propietario(usuario) };
+    const valor = termino?.trim();
+    if (!valor || valor.length > 250) throw new BadRequestException('Escribe un término de búsqueda de hasta 250 caracteres.');
+    const literal = valor.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const regex = { $regex: literal, $options: 'i' };
+    if (criterio === 'numeroDeic' || criterio === 'numeroMp') query[criterio] = this.numero(valor);
+    else if (criterio === 'numeroOficio') query['informes.numeroOficio'] = this.numero(valor);
+    else if (criterio === 'nombre') query.$or = [{ 'victimas.nombre': regex }, { 'sindicados.nombre': regex }, { 'sindicados.alias': regex }];
+    else if (criterio === 'documento') query.$or = [{ 'victimas.numeroDocumento': regex }, { 'sindicados.numeroDocumento': regex }];
+    else throw new BadRequestException('Criterio de búsqueda no válido.');
+    const casos = await this.casos.find(query).sort({ createdAt: -1 }).lean().exec();
+    return casos.map(caso => ({ ...caso, tipo: 'Turistas' }));
+  }
+
+  async buscarFiltrados(usuario: unknown, filtros: { estado?: string }) {
+    const query: any = { propietario: this.propietario(usuario) };
+    if (filtros.estado) query.estadoInvestigacion = filtros.estado;
+    const casos = await this.casos.find(query).sort({ createdAt: -1 }).lean().exec();
+    return casos.map(caso => ({ ...caso, tipo: 'Turistas' }));
+  }
+
   async obtener(usuario: unknown, id: string) {
     const propietario = this.propietario(usuario);
     if (!Types.ObjectId.isValid(id)) throw new NotFoundException('Expediente no encontrado.');
