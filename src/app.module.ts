@@ -11,6 +11,7 @@ import { AuthModule } from './auth/auth.module';
 import { UsersModule } from './users/users.module';
 import { CaratulasModule } from './caratulas/caratulas.module';
 import { InformesModule } from './informes/informes.module';
+import { TuristasModule } from './turistas/turistas.module';
 
 @Module({
   imports: [
@@ -26,6 +27,7 @@ import { InformesModule } from './informes/informes.module';
     UsersModule,
     CaratulasModule,
     InformesModule,
+    TuristasModule,
   ],
   controllers: [],
   providers: [],
