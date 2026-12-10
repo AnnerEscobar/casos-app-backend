@@ -2,7 +2,7 @@ import { BadRequestException, ConflictException, Injectable, NotFoundException, 
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { extname } from 'path';
-import { GoogleApiService } from '../google-api/google-api.service';
+import { TuristasDriveService } from './turistas-drive.service';
 import { BuscarTuristasDto, CreateTuristaDto, InformeTuristaDto } from './turistas.dto';
 import { TURISTA_MODEL } from './turistas.schema';
 
@@ -18,7 +18,7 @@ export function edadAlHecho(nacimiento?: string, hecho?: string): number | null 
 
 @Injectable()
 export class TuristasService {
-  constructor(@InjectModel(TURISTA_MODEL) private readonly casos: Model<any>, private readonly drive: GoogleApiService) {}
+  constructor(@InjectModel(TURISTA_MODEL) private readonly casos: Model<any>, private readonly drive: TuristasDriveService) {}
 
   private propietario(id: unknown): string {
     if (!id) throw new UnauthorizedException();
